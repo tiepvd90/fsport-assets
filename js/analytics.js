@@ -49,6 +49,14 @@ window.__fsportInternalAnalyticsStarted = true;
     })
   }
 
+  // ─── ENVIRONMENT ─────────────────────────────────────────────
+  function envOf(host) {
+    host = String(host || '').toLowerCase().replace(/^\[|\]$/g, '')
+    if (host === 'fun-sport.co' || host === 'www.fun-sport.co') return 'production'
+    if (!host || host === 'localhost' || host === '::1' || /\.localhost$/.test(host) || /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) return 'development'
+    return 'preview'
+  }
+
   // ─── SOURCE / UTM ────────────────────────────────────────────
   function getSource() {
     var p   = {}
@@ -117,7 +125,27 @@ window.__fsportInternalAnalyticsStarted = true;
     if (!detectedSource && hasParams) {
       detectedSource = 'unknown'
     }
+    // Environment + test signals. A local game can open the production shop, so the
+    // referrer and the game's fs_env tag matter as much as this page's own hostname.
+    var landingHost = String(global.location.hostname || '').toLowerCase()
+    var environment = envOf(landingHost)
+    var refH = refHost().toLowerCase()
+    var testReason = null
+    if (environment !== 'production') testReason = environment === 'development' ? 'localhost' : 'pages.dev'
+    else if (p['fs_env'] && p['fs_env'] !== 'prod') testReason = p['fs_env'] === 'local' ? 'localhost' : 'pages.dev'
+    else if (p['fs_test'] === '1') testReason = 'manual'
+    else if (refH && envOf(refH) === 'development') testReason = 'localhost'
+    else if (/(^|\.)pages\.dev$/.test(refH)) testReason = 'pages.dev'
+    // Keep the flag for the rest of this tab's visit (later pages have a fun-sport.co referrer).
+    try {
+      if (testReason) sessionStorage.setItem('fsport_test', testReason)
+      else testReason = sessionStorage.getItem('fsport_test') || null
+    } catch (e) {}
     return {
+      environment:  environment,
+      landing_hostname: landingHost,
+      is_test:      !!testReason,
+      test_reason:  testReason,
       utm_source:   detectedSource,
       utm_medium:   detectedMedium,
       utm_campaign: p['utm_campaign'] || null,
@@ -233,7 +261,7 @@ window.__fsportInternalAnalyticsStarted = true;
     var body = {
       user_id:    _userId,
       event_type: 'session_end',
-      metadata:   { duration_sec: durationSec, session_id: _sessionId, session_landing_path: _sessionLandingPath },
+      metadata:   envMeta({ duration_sec: durationSec, session_id: _sessionId, session_landing_path: _sessionLandingPath }),
       created_at: new Date().toISOString()
     }
     if (navigator.sendBeacon && supaUrl() && supaAnon()) {
@@ -274,6 +302,18 @@ window.__fsportInternalAnalyticsStarted = true;
   global.addEventListener('beforeunload', _trackSessionEnd)
 
   // ─── TRACK ───────────────────────────────────────────────────
+  // Every event says where it ran, so the admin can separate real and test traffic.
+  function envMeta(meta) {
+    if (!_sourceContext) return meta
+    if (meta.environment === undefined) meta.environment = _sourceContext.environment
+    if (meta.landing_hostname === undefined) meta.landing_hostname = _sourceContext.landing_hostname
+    if (_sourceContext.is_test) {
+      meta.is_test = true
+      meta.test_reason = _sourceContext.test_reason
+    }
+    return meta
+  }
+
   function _track(eventType, metadata) {
     if (!_userId) return
     var meta = {}
@@ -287,6 +327,7 @@ window.__fsportInternalAnalyticsStarted = true;
       if (meta.traffic_content === undefined) meta.traffic_content = _sourceContext.utm_content || null
       if (meta.referrer === undefined) meta.referrer = _sourceContext.referrer || null
     }
+    envMeta(meta)
     if (eventType === 'purchase') {
       var phone = meta.customer_phone || meta.phone || null
       var updates = { user_type: 'customer', last_seen: new Date().toISOString() }
