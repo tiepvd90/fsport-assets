@@ -1,6 +1,6 @@
 /**
  * warrantyHandler.js - Handler chain pipeline
- * Chạy tuần tự: validate → webhook → popup
+ * Chạy tuần tự: validate → lưu Supabase → popup
  */
 
 class WarrantyHandler {
@@ -22,9 +22,7 @@ class WarrantyHandler {
 }
 
 // Singleton với 3 handlers mặc định
-const submitHandler = typeof customerDatabaseHandler !== 'undefined'
-  ? customerDatabaseHandler
-  : webhookHandler;
+const submitHandler = customerDatabaseHandler;
 
 const warranty = new WarrantyHandler([
   validateHandler,

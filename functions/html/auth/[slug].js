@@ -4,7 +4,8 @@ export async function onRequest(context) {
     return env.ASSETS.fetch(request);
   }
 
-  // Existing HTML files in html/auth are legacy pages and must remain untouched.
+  // Static assets (nfc.html, css, js) are served as-is; every NFC slug falls
+  // through to the Supabase-driven nfc.html template managed at #nfc-auth.
   const staticResponse = await env.ASSETS.fetch(request);
   if (staticResponse.status !== 404) return staticResponse;
 

@@ -1365,22 +1365,6 @@
       currency: "VND"
     });
 
-    fetch("https://hook.eu2.make.com/31c0jdh2vkvkjcnaenbm3kyze8fp3us3", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content_id: product.id,
-        content_name: phanLoaiText,
-        content_category: product.category || loai,
-        content_page: window.productPage || "unknown",
-        value: price,
-        currency: "VND",
-        timestamp: new Date().toISOString()
-      })
-    }).catch(function (err) {
-      console.warn("[CartPopup] Cannot send Make add_to_cart log", err);
-    });
-
     if (window.fsport && typeof window.fsport.track === "function") {
       window.fsport.track("add_to_cart", {
         page_slug: window.productPage || getProductPage(),

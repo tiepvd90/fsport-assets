@@ -1022,30 +1022,17 @@ async function submitOrder() {
     markPurchaseTracked(confirmedOrderId);
   }
 
-  // Purchase chỉ được ghi khi ERP đã tạo đơn; không phụ thuộc Make webhook.
+  // Purchase chỉ được ghi khi ERP đã tạo đơn. Đơn hàng không còn gửi sang
+  // Make.com: scenario Make có thể bắn thêm Purchase (CAPI) không khử trùng
+  // với Pixel, làm Facebook đếm dư số event.
   var purchasePromise = erpPromise.then(trackPurchaseAfterERP).catch(function(error) {
     console.warn("Purchase tracking failed after confirmed ERP order:", error);
   });
 
-  var makePromise = erpPromise.then(function() {
-    return fetch("https://hook.eu1.make.com/e4orsidpvfuofls24k4a78msst7qgr2r", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.assign({}, orderData, { orderId: _orderId, orderCode: _orderCode }))
-    });
-  }).then(res => {
-      if (!res.ok) throw new Error("Gửi đơn hàng thất bại");
-      return res.text();
-    });
-
-  Promise.allSettled([makePromise, erpPromise, purchasePromise])
+  Promise.allSettled([erpPromise, purchasePromise])
     .then(results => {
-      var makeResult = results[0];
-      var erpResult = results[1];
+      var erpResult = results[0];
       if (erpResult.status === "rejected") throw erpResult.reason;
-      if (makeResult.status === "rejected") {
-        console.warn("⚠ Make webhook thất bại nhưng ERP đã tạo đơn:", makeResult.reason);
-      }
       var confirmedOrder = erpResult.value || {};
       _orderId = confirmedOrder.orderId || _orderId;
       _orderCode = confirmedOrder.orderCode || _orderCode;
@@ -1080,7 +1067,7 @@ if (window.OC_CHAT && typeof OC_CHAT.open === "function") {
 }
     })
     .catch(err => {
-      console.error("❌ Lỗi khi gửi về Make.com:", err);
+      console.error("❌ Lỗi khi tạo đơn hàng:", err);
       alert("C\u00f3 l\u1ed7i x\u1ea3y ra khi g\u1eedi \u0111\u01a1n h\u00e0ng, vui l\u00f2ng th\u1eed l\u1ea1i sau.");
     })
     .finally(() => {
@@ -1203,7 +1190,7 @@ fetch("/html/thanks-afterpurchase.html")
 
 // ============================================================
 // 🔹 SUPABASE ERP — Gửi đơn hàng + tạo/cập nhật khách hàng
-// Chạy song song với Make.com, non-blocking
+// Non-blocking
 // ============================================================
 window.FSPORT_SUPABASE_URL  = "https://xcigbbcpwfzluqazadez.supabase.co";
 window.FSPORT_SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjaWdiYmNwd2Z6bHVxYXphZGV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNTA1NjEsImV4cCI6MjA5NDkyNjU2MX0.8LGX0FkU5w9q26LynYetUY9rGN_oFnjvDFJ5tjG9QV4";
@@ -1374,7 +1361,7 @@ async function _erpUpsertCustomer(url, anon, opts) {
   return customerId;
 }
 
-// Gửi đơn hàng vào Supabase ERP (chạy song song Make.com, non-blocking)
+// Gửi đơn hàng vào Supabase ERP
 // orderId và orderCode được tạo trong submitOrder() và truyền vào đây
 // để chatbox và ERP dùng cùng 1 ID
 async function sendOrderToERP(orderData, orderId, orderCode) {
