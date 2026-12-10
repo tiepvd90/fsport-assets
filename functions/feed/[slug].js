@@ -344,7 +344,8 @@ async function renderDetail(context, slug) {
     html = html.replace(/https:\/\/www\.fun-sport\.co/g, SITE_URL);
     html = transformBodyMarkdownLinks(transformBodyMarkdownMedia(removeCollectionSchema(removeEagerExtras(transformVideo(html)))));
     if (slug === SIZE_FINDER_SLUG) html = enhanceSizeFinderArticle(html);
-    html = html.replace(/<title>([\s\S]*?)(?:\s*\|\s*F-SPORT(?:\s+Play|\s+Feed)?)?<\/title>/i, '<title>$1 | F-SPORT Feed</title>');
+    // SEO (G2, seo-handoff-fun-sport.md): mọi bài Feed dùng hậu tố ngắn '| F-SPORT', khớp og:title của feed-post-seo.
+    html = html.replace(/<title>([\s\S]*?)(?:\s*\|\s*F-SPORT(?:\s+Play|\s+Feed)?)?<\/title>/i, '<title>$1 | F-SPORT</title>');
     const hub = hubForCategory(related.current && related.current.category);
     html = html.replace(/(<body[^>]*>)/i, `$1${articleHeaderHtml(hub)}`);
     html = html.replace(/<main(\s|>)/i, '<main id="main-content"$1');
