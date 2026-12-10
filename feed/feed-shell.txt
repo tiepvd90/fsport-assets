@@ -42,8 +42,6 @@
     </header>
     <section id="fn-lead" class="fn-lead-grid" aria-label="Bài nổi bật" aria-busy="true"><div class="fn-skeleton fn-skeleton-hero"></div><div class="fn-lead-side"><div class="fn-skeleton"></div><div class="fn-skeleton"></div></div></section>
     <section id="fn-commerce" class="fn-feed-commerce" aria-label="Sản phẩm chạy bộ F-SPORT" hidden></section>
-    <section id="fn-running" class="fn-section fn-lazy-section" data-loader="running" aria-labelledby="fn-running-title"><div class="fn-section-heading"><h2 id="fn-running-title">Chạy bộ</h2><a href="/feed/running">Xem tất cả</a></div><div class="fn-section-placeholder">Nội dung Chạy bộ sẽ tải khi cần</div></section>
-    <section id="fn-pickleball" class="fn-section fn-lazy-section" data-loader="pickleball" aria-labelledby="fn-pickleball-title"><div class="fn-section-heading"><h2 id="fn-pickleball-title">Pickleball</h2><a href="/feed/pickleball">Xem tất cả</a></div><div class="fn-section-placeholder">Nội dung Pickleball sẽ tải khi cần</div></section>
     <section id="fn-commerce-pickleball" class="fn-feed-commerce" aria-label="Sản phẩm Pickleball F-SPORT" hidden></section>
     <section id="fn-video" class="fn-section fn-lazy-section" data-loader="video" aria-labelledby="fn-video-title"><div class="fn-section-heading"><h2 id="fn-video-title">Video</h2></div><div class="fn-section-placeholder">Video mới sẽ tải khi cần</div></section>
     <section id="fn-latest" class="fn-section fn-lazy-section" data-loader="latest" aria-labelledby="fn-latest-title"><div class="fn-section-heading"><h2 id="fn-latest-title">Bài mới</h2></div><div class="fn-section-placeholder">Danh sách mới nhất sẽ tải khi cần</div></section>
@@ -59,7 +57,8 @@
   <script src="/js/tracking.js?v=20260925-openai-ads-1"></script>
   <script src="/js/analytics.js?v=20261107-traffic-env-1"></script>
   <script src="/js/feed-commerce.js?v=20261031-lazy-products-4" defer></script>
-  <script src="/js/feed-newsroom.js?v=20261031-lazy-products-4" defer></script>
+  <script src="/js/feed-rules.js?v=20261210-pin-ttl-2" defer></script>
+  <script src="/js/feed-newsroom.js?v=20261210-layout-rules-1" defer></script>
   <script src="/js/homepage-footer.js?v=20261025-feed-flow-1" defer></script>
   <script src="/js/legal-footer.js?v=20261024-feed-sync-1" defer></script>
 </body>

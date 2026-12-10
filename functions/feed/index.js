@@ -1,3 +1,5 @@
+import rules from '../../js/feed-rules.js';
+
 const SUPABASE_URL = 'https://xcigbbcpwfzluqazadez.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjaWdiYmNwd2Z6bHVxYXphZGV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNTA1NjEsImV4cCI6MjA5NDkyNjU2MX0.8LGX0FkU5w9q26LynYetUY9rGN_oFnjvDFJ5tjG9QV4';
 
@@ -53,22 +55,14 @@ async function fetchLead() {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/feed_posts?${params}`, { headers });
     if (!response.ok) return [];
     const rows = await response.json();
-    return (Array.isArray(rows) ? rows : []).filter(post => post.slug && post.title && (parseImages(post.images)[0] || post.video_id));
+    return Array.isArray(rows) ? rows : [];
   };
-  const [selectedRows, newestRows] = await Promise.all([
-    load({ tags: 'cs.{home-hot}', limit: '5' }),
+  const [pinned, posts] = await Promise.all([
+    load({ tags: 'cs.{home-hot}', limit: String(rules.BLOCK_SIZE) }),
     load({ limit: '32' })
   ]);
-  const position = post => {
-    const tags = Array.isArray(post.tags) ? post.tags : [];
-    for (let index = 1; index <= 5; index += 1) if (tags.includes(`home-hot-${index}`)) return index;
-    return 99;
-  };
-  const selected = selectedRows.slice().sort((a, b) => position(a) - position(b));
-  const selectedIds = new Set(selected.map(post => post.id));
-  const fallbackRows = newestRows.filter(post => !selectedIds.has(post.id));
-  const fallback = fallbackRows.filter(post => !post.video_id).concat(fallbackRows.filter(post => !!post.video_id));
-  return selected.concat(fallback).slice(0, 5);
+  // Cùng quy tắc với client (/js/feed-rules.js) để HTML server và bản render lại trùng nhau.
+  return rules.pickBlock(posts, { size: rules.BLOCK_SIZE, pinned, maxPerSport: rules.MAX_PER_SPORT_IN_HOT });
 }
 
 export async function onRequest(context) {

@@ -16,6 +16,10 @@
   var latestObserver = null
   var checkoutPromise = null
   var activeSection = 'home'
+  // Quy tắc dàn trang dùng chung với server: xem /js/feed-rules.js.
+  var RULES = global.FSportFeedRules
+  // Khối sản phẩm trên trang nhất đi ngay sau chuyên mục cùng môn (R6).
+  var COMMERCE_SLOTS = { running: 'fn-commerce', pickleball: 'fn-commerce-pickleball' }
 
   var SPORT_CONFIG = {
     running: { label: 'Chạy bộ', category: 'running', title: 'Chạy bộ: tập đúng, tiến bộ bền vững', deck: 'Bài viết, hình ảnh và video về chạy bộ dành cho runner ở mọi trình độ.' },
@@ -71,7 +75,7 @@
       if (link.dataset.nav === section) link.setAttribute('aria-current', 'page')
       else link.removeAttribute('aria-current')
     })
-    var visible = section === 'home' ? ['running', 'pickleball', 'video', 'sport'] : ['latest']
+    var visible = section === 'home' ? ['sport', 'video'] : ['latest']
     document.querySelectorAll('.fn-lazy-section[data-loader]').forEach(function (el) {
       if (el.dataset.loader === 'commerce') return
       el.hidden = !visible.includes(el.dataset.loader)
@@ -87,20 +91,18 @@
     }
   }
 
-  function futureSportsUrl() {
-    var categories = Object.keys(SPORT_CONFIG).filter(function (key) { return key !== 'running' && key !== 'pickleball' })
-      .map(function (key) { return SPORT_CONFIG[key].category })
+  function sportsIndexUrl() {
     var params = new URLSearchParams()
     params.set('status', 'eq.published')
     params.set('is_feed_visible', 'eq.true')
     params.set('select', 'category')
-    params.set('category', 'in.(' + categories.join(',') + ')')
+    params.set('order', 'feed_order_at.desc.nullslast,published_at.desc.nullslast,id.desc')
     params.set('limit', '1000')
     return API + '/rest/v1/feed_posts?' + params.toString()
   }
 
   function insertSportSection(key) {
-    if (activeSection !== 'home' || document.getElementById('fn-' + key)) return
+    if (activeSection !== 'home' || !SPORT_CONFIG[key] || document.getElementById('fn-' + key)) return
     var sport = SPORT_CONFIG[key]
     var section = document.createElement('section')
     section.id = 'fn-' + key
@@ -114,20 +116,28 @@
     video.parentNode.insertBefore(section, video)
   }
 
-  function discoverFutureSports() {
-    if (!API || !KEY) return Promise.resolve()
-    return fetch(futureSportsUrl(), {
+  function anchorCommerce() {
+    Object.keys(COMMERCE_SLOTS).forEach(function (key) {
+      var slot = document.getElementById(COMMERCE_SLOTS[key])
+      var section = document.getElementById('fn-' + key)
+      if (!slot || !section) return
+      section.parentNode.insertBefore(slot, section.nextSibling)
+      slot.dataset.anchor = key
+    })
+  }
+
+  // R5: chuyên mục trang nhất xếp theo độ mới, không cố định môn nào lên trước.
+  function discoverSports() {
+    if (activeSection !== 'home' || !API || !KEY) return Promise.resolve()
+    return fetch(sportsIndexUrl(), {
       headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, Accept: 'application/json' }
     }).then(function (response) {
       if (!response.ok) return []
       return response.json()
     }).then(function (rows) {
-      var available = new Set((Array.isArray(rows) ? rows : []).map(function (row) { return row.category }))
-      Object.keys(SPORT_CONFIG).forEach(function (key) {
-        var sport = SPORT_CONFIG[key]
-        if (!available.has(sport.category)) return
-        insertSportSection(key)
-      })
+      RULES.orderSports(Array.isArray(rows) ? rows : []).forEach(insertSportSection)
+      anchorCommerce()
+      renderCommerce()
     }).catch(function () {
       return undefined
     })
@@ -247,21 +257,28 @@
       imageHtml(post, !side) + '<span class="fn-story-shade"></span><div class="fn-story-copy"><span class="fn-label">' + esc(categoryLabel(post)) + '</span><' + tag + '>' + esc(post.title) + '</' + tag + '><div class="fn-story-meta"><span>' + esc(formatDate(post.publishedAt)) + '</span>' + (post.videoId ? '<span>Video</span>' : '') + '</div></div></a>'
   }
 
-  function renderLead(posts, section) {
+  function markUsed(posts) {
+    posts.forEach(function (post) { usedPostIds.add(post.id) })
+    loadedPosts = loadedPosts.concat(posts)
+  }
+
+  function renderLead(lead, section) {
     var container = document.getElementById('fn-lead')
-    var eligible = posts.filter(function (post) { return post.title && post.slug && post.image })
-    if (section !== 'home' && section !== 'video') {
-      eligible = eligible.filter(function (post) { return !post.videoId }).concat(eligible.filter(function (post) { return !!post.videoId }))
-    }
-    if (!eligible.length) {
+    // R2–R4: trang nhất có ghim Hot + giới hạn mỗi môn; trang bộ môn xếp thuần theo thời gian.
+    var picked = RULES.pickBlock(lead.posts, {
+      size: RULES.BLOCK_SIZE,
+      used: usedPostIds,
+      pinned: lead.pinned,
+      maxPerSport: section === 'home' ? RULES.MAX_PER_SPORT_IN_HOT : 0
+    })
+    if (!picked.length) {
       container.innerHTML = '<div class="fn-empty">Chưa có bài nổi bật phù hợp.</div>'
       container.setAttribute('aria-busy', 'false')
       return
     }
-    var hero = eligible[0]
-    var side = eligible.slice(1, 5)
-    ;[hero].concat(side).forEach(function (post) { usedPostIds.add(post.id) })
-    loadedPosts = loadedPosts.concat([hero].concat(side))
+    var hero = picked[0]
+    var side = picked.slice(1)
+    markUsed(picked)
     container.innerHTML = leadHtml(hero, false) + '<div class="fn-lead-side">' + side.map(function (post) { return leadHtml(post, true) }).join('') + '</div>'
     container.setAttribute('aria-busy', 'false')
     bindStoryTracking(container)
@@ -290,8 +307,10 @@
   }
 
   function renderEditorialSection(el, posts, section) {
-    var picked = uniqueUnused(posts, 5)
-    if (!picked.length) { renderEmpty(el); return }
+    var picked = RULES.pickBlock(posts, { size: RULES.BLOCK_SIZE, used: usedPostIds })
+    // R5: không đủ bài mới (sau khi bỏ bài đã hiện ở trên) thì không dựng chuyên mục.
+    if (picked.length < RULES.MIN_SECTION_POSTS) { el.remove(); return }
+    markUsed(picked)
     var lead = picked[0]
     el.querySelector('.fn-section-placeholder')?.remove()
     el.insertAdjacentHTML('beforeend', '<div class="fn-section-layout">' + storyCardHtml(lead, { lead: true, section: section }) + '<div class="fn-section-list">' + picked.slice(1).map(function (post) { return mediaRowHtml(post, section) }).join('') + '</div></div>')
@@ -323,9 +342,7 @@
   function loadSection(name, el) {
     if (el.dataset.loaded === '1') return Promise.resolve()
     el.dataset.loaded = '1'
-    if (name === 'running') return queryPosts({ categories: ['running', 'ysandal'], limit: 12 }).then(function (posts) { renderEditorialSection(el, posts, 'running'); renderCommerce() })
-    if (name === 'pickleball') return queryPosts({ category: 'pickleball', limit: 12 }).then(function (posts) { renderEditorialSection(el, posts, 'pickleball'); renderCommerce() })
-    if (name === 'video') return queryPosts({ contentType: 'video', limit: 12 }).then(function (posts) { renderVideoSection(el, posts); renderCommerce() })
+    if (name === 'video') return queryPosts({ contentType: 'video', limit: 12 }).then(function (posts) { renderVideoSection(el, posts) })
     if (name === 'sport') return queryPosts({ category: el.dataset.category, limit: 12 }).then(function (posts) { renderEditorialSection(el, posts, el.dataset.sport) })
     if (name === 'latest') return loadLatest(el, false)
     return Promise.resolve()
@@ -423,9 +440,11 @@
     var section = document.getElementById('fn-commerce')
     if (!global.FSportFeedCommerce || typeof global.FSportFeedCommerce.lazyMount !== 'function') return
     if (activeSection === 'home') {
-      if (section && section.dataset.fcMounted !== '1') global.FSportFeedCommerce.lazyMount(section, 'running', 'banner')
-      var pickleballSection = document.getElementById('fn-commerce-pickleball')
-      if (pickleballSection && pickleballSection.dataset.fcMounted !== '1') global.FSportFeedCommerce.lazyMount(pickleballSection, 'pickleball', 'banner')
+      // R6: chỉ dựng khối sản phẩm đã được neo sau chuyên mục cùng môn.
+      Object.keys(COMMERCE_SLOTS).forEach(function (key) {
+        var slot = document.getElementById(COMMERCE_SLOTS[key])
+        if (slot && slot.dataset.anchor === key && slot.dataset.fcMounted !== '1') global.FSportFeedCommerce.lazyMount(slot, key, 'banner')
+      })
       return
     }
     var secondary = document.getElementById('fn-commerce-pickleball')
@@ -490,25 +509,15 @@
     return { limit: 32 }
   }
 
-  function homeHotPosition(post) {
-    var tags = Array.isArray(post.tags) ? post.tags : []
-    for (var index = 1; index <= 5; index += 1) {
-      if (tags.includes('home-hot-' + index)) return index
-    }
-    return 99
-  }
-
   function queryLeadPosts(section) {
-    if (section !== 'home') return queryPosts(initialOptions(section))
+    if (section !== 'home') {
+      return queryPosts(initialOptions(section)).then(function (posts) { return { posts: posts, pinned: [] } })
+    }
     return Promise.all([
-      queryPosts({ tag: 'home-hot', limit: 5 }).catch(function () { return [] }),
-      queryPosts({ limit: 32 })
+      queryPosts({ tag: 'home-hot', limit: RULES.BLOCK_SIZE }).catch(function () { return [] }),
+      queryPosts(initialOptions(section))
     ]).then(function (results) {
-      var selected = results[0].slice().sort(function (a, b) { return homeHotPosition(a) - homeHotPosition(b) })
-      var selectedIds = new Set(selected.map(function (post) { return post.id }))
-      var fallback = results[1].filter(function (post) { return !selectedIds.has(post.id) })
-      fallback = fallback.filter(function (post) { return !post.videoId }).concat(fallback.filter(function (post) { return !!post.videoId }))
-      return selected.concat(fallback)
+      return { pinned: results[0], posts: results[1] }
     })
   }
 
@@ -517,17 +526,17 @@
     configurePage(section)
     setupMenu()
     track('feed_enter', { section: section, page_path: global.location.pathname })
-    queryLeadPosts(section).then(function (posts) {
-      renderLead(posts, section)
+    queryLeadPosts(section).then(function (lead) {
+      renderLead(lead, section)
       renderCommerce()
-      return discoverFutureSports()
+      return discoverSports()
     }).then(function () {
       setupLazySections()
     }).catch(function (error) {
       var lead = document.getElementById('fn-lead')
       lead.innerHTML = '<div class="fn-error">Không tải được trang nhất Feed. ' + esc(error.message) + '</div>'
       lead.setAttribute('aria-busy', 'false')
-      discoverFutureSports().finally(setupLazySections)
+      discoverSports().finally(setupLazySections)
     })
   }
 
