@@ -45,3 +45,12 @@ test('checkout exposes legal terms before an order is submitted', () => {
   assert.match(checkout, /\/quyen-va-nghia-vu-cua-cac-ben/);
   assert.match(checkout, /\/chinh-sach-bao-mat/);
 });
+
+test('Article 4 disclosure shows the household business registration number', () => {
+  const legal = read('thong-tin-phap-ly.html');
+  const footer = read('js/legal-footer.js');
+
+  assert.match(legal, /8331105449-001/);
+  assert.match(legal, /Đăng ký lần đầu: 04\/12\/2023/);
+  assert.match(footer, /8331105449-001/);
+});

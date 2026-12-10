@@ -61,7 +61,7 @@
     footer.className = "fs-legal-footer";
     footer.innerHTML =
       '<div class="fs-legal-footer__inner"><section><h2>F-SPORT – HỘ KINH DOANH HUYỀN 1191</h2>' +
-      '<p>MST: 001191024905</p><p>Chủ hộ: Lê Thị Huyền</p>' +
+      '<p>Mã số HKD: 8331105449-001 – MST: 001191024905</p><p>Chủ hộ: Lê Thị Huyền</p>' +
       '<p>Địa chỉ: Thôn Đông, Xã Vĩnh Thanh, TP. Hà Nội, Việt Nam</p>' +
       '<p>Hotline/Zalo: <a href="tel:0384735980">0384 735 980</a></p>' +
       '<p>Email: <a href="mailto:huyenle221191@gmail.com">huyenle221191@gmail.com</a></p>' +
