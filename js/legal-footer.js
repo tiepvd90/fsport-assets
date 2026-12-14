@@ -30,7 +30,7 @@
       ".fs-legal-footer h2{margin:0 0 10px;color:#fff;font-size:17px}.fs-legal-footer p{margin:3px 0}" +
       ".fs-legal-footer a{color:#f9fafb;text-decoration:none}.fs-legal-footer a:hover,.fs-legal-footer a:focus-visible{text-decoration:underline;outline-offset:3px}" +
       ".fs-legal-footer__cookie{padding:0;border:0;background:transparent;color:#f9fafb;font:inherit;text-decoration:underline;cursor:pointer}" +
-      ".fs-legal-footer__links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px}.fs-legal-footer__links a:first-child,.fs-legal-footer__links a:nth-child(3){font-weight:800;text-decoration:underline;text-underline-offset:3px}.fs-legal-footer__notice{display:none;margin-top:16px}" +
+      ".fs-legal-footer__links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px}.fs-legal-footer__links a:first-child,.fs-legal-footer__links a:nth-child(3){font-weight:800;text-decoration:underline;text-underline-offset:3px}.fs-legal-footer__notice{margin-top:16px}.fs-legal-footer__notice img{height:44px;width:auto;display:block}" +
       "@media(max-width:700px){.fs-legal-footer__inner{grid-template-columns:1fr}.fs-legal-footer__links{grid-template-columns:1fr}.fs-legal-footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}}";
     document.head.appendChild(style);
   }
@@ -66,7 +66,7 @@
       '<p>Hotline/Zalo: <a href="tel:0384735980">0384 735 980</a></p>' +
       '<p>Email: <a href="mailto:huyenle221191@gmail.com">huyenle221191@gmail.com</a></p>' +
       '<p><button type="button" class="fs-legal-footer__cookie" data-cookie-settings>Tùy chọn cookie</button></p>' +
-      '<div class="fs-legal-footer__notice" data-bct-verification></div></section>' +
+      '<div class="fs-legal-footer__notice" data-bct-verification><a href="https://online.gov.vn/nen-tang/ea513552-b3f6-4bdc-9de0-bd0a15fd9e54" target="_blank" rel="noopener" title="Đã xác nhận với Bộ Công Thương"><img src="https://fileserver.online.gov.vn/uploads/Resources/iconxacnhan/DaThongBao.png" alt="Đã xác nhận với Bộ Công Thương" style="height:44px;" loading="lazy"></a></div></section>' +
       '<nav class="fs-legal-footer__links" aria-label="Chính sách bán hàng">' +
       links.map(function (item) { return '<a href="' + item[1] + '">' + item[0] + '</a>'; }).join("") +
       "</nav></div>";

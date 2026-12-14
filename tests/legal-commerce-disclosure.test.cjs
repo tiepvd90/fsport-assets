@@ -54,3 +54,9 @@ test('Article 4 disclosure shows the household business registration number', ()
   assert.match(legal, /Đăng ký lần đầu: 04\/12\/2023/);
   assert.match(footer, /8331105449-001/);
 });
+
+test('legal footer shows the Ministry of Industry and Trade confirmation badge', () => {
+  const footer = read('js/legal-footer.js');
+  assert.match(footer, /online\.gov\.vn\/nen-tang\/ea513552-b3f6-4bdc-9de0-bd0a15fd9e54/);
+  assert.match(footer, /iconxacnhan\/DaThongBao\.png/);
+});
