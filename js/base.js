@@ -223,7 +223,7 @@ setInterval(() => {
 ;(function loadLegalFooter() {
   if (document.querySelector('script[data-fsport-legal-footer]')) return
   var script = document.createElement('script')
-  script.src = '/js/legal-footer.js?v=20261214-bct-1'
+  script.src = '/js/legal-footer.js?v=20261214-bct-2'
   script.defer = true
   script.dataset.fsportLegalFooter = 'true'
   document.head.appendChild(script)
